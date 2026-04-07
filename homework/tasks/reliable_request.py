@@ -21,7 +21,7 @@ async def do_reliable_request(url: str, observer: ResultsObserver) -> None:
     timeout = httpx.Timeout(10.0, connect=5.0)
     base_delay = 0.5
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
         attempt = 0
         while True:
             try:
@@ -30,7 +30,7 @@ async def do_reliable_request(url: str, observer: ResultsObserver) -> None:
                 data = response.read()
                 observer.observe(data)
                 return
-            except (httpx.HTTPStatusError, httpx.TimeoutException, httpx.ConnectError) as e:
+            except (httpx.HTTPStatusError, httpx.TimeoutException, httpx.ConnectError):
                 delay = base_delay * (2 ** attempt)
                 await asyncio.sleep(delay)
                 attempt += 1
