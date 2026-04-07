@@ -1,5 +1,5 @@
 import abc
-
+import asyncio
 import httpx
 
 
@@ -18,13 +18,19 @@ async def do_reliable_request(url: str, observer: ResultsObserver) -> None:
 
     Все успешно полученные результаты должны регистрироваться с помощью обсёрвера.
     """
+    timeout = httpx.Timeout(10.0, connect=5.0)
+    base_delay = 0.5
 
     async with httpx.AsyncClient() as client:
-        # YOUR CODE GOES HERE
-        response = await client.get(url)
-        response.raise_for_status()
-        data = response.read()
-
-        observer.observe(data)
-        return
-        #####################
+        attempt = 0
+        while True:
+            try:
+                response = await client.get(url)
+                response.raise_for_status()
+                data = response.read()
+                observer.observe(data)
+                return
+            except (httpx.HTTPStatusError, httpx.TimeoutException, httpx.ConnectError) as e:
+                delay = base_delay * (2 ** attempt)
+                await asyncio.sleep(delay)
+                attempt += 1
